@@ -1,18 +1,14 @@
 import { type Metadata } from "next";
 import { db } from "@/server/db";
+import { getLinks } from "@/server/siteLinks";
 import { getUser } from "@/server/session";
 import { Header } from "@/ui/Header";
 import { MemberCard } from "@/ui/MemberCard";
 import { SignInFirst } from "@/ui/notices";
-import { isPhoto } from "@/ui/picture";
+import { isUpload } from "@/ui/picture";
 import { SERM_APPROVED } from "@/ui/roles";
 
 export const metadata: Metadata = { title: "Next steps" };
-
-const QUESTIONNAIRE_URL =
-  "https://docs.google.com/document/d/1zb9WZz7pkL1VQTCu8zDnfy_aiTfIhHf-O8C7oViRAwk/edit?usp=sharing";
-const STEPS_URL =
-  "https://docs.google.com/document/d/1khMBhGCGauBC-xTITrf6jLMCGWaHFQsn4T-1nGtOoBY/edit?usp=sharing";
 
 export default async function NextStepsPage() {
   const user = await getUser();
@@ -21,6 +17,7 @@ export default async function NextStepsPage() {
     return <SignInFirst site="events" />;
   }
 
+  const links = await getLinks();
   const approved = await db.user.findMany({
     where: { roles: { has: SERM_APPROVED } },
     select: { id: true, name: true, email: true, image: true },
@@ -33,10 +30,10 @@ export default async function NextStepsPage() {
         word="POSTED"
         tools={
           <>
-            <a className="button big" href={QUESTIONNAIRE_URL}>
+            <a className="button big" href={links.questionnaire}>
               Planning questionnaire
             </a>
-            <a className="button big plain" href={STEPS_URL}>
+            <a className="button big plain" href={links.steps}>
               Planning steps
             </a>
           </>
@@ -52,7 +49,7 @@ export default async function NextStepsPage() {
               <MemberCard
                 name={name}
                 note={SERM_APPROVED}
-                photo={isPhoto(image) ? image : undefined}
+                photo={isUpload(image) ? image : undefined}
               />
             </a>
           ))}

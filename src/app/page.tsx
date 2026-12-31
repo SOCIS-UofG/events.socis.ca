@@ -1,19 +1,16 @@
 import Link from "next/link";
 import { EventList } from "@/components/EventList";
 import { getEvents, summarize } from "@/server/events";
+import { getLinks } from "@/server/siteLinks";
 import { can, PERMISSIONS } from "@/server/permissions";
 import { getUser } from "@/server/session";
 import { EventPoster } from "@/ui/EventPoster";
 
-const SUGGEST_URL =
-  "https://docs.google.com/forms/d/e/1FAIpQLSfSPXRG02mReQ0XXx82Qyl2hubR32LiGUrgOu848EB-jwiCQg/viewform?usp=sf_link";
-const CALENDAR_URL =
-  "https://calendar.google.com/calendar/embed?src=2bd0bc6f74589224539f10fb141b809e2b2ae0863e500225868e3e67620cf677%40group.calendar.google.com&ctz=America%2FToronto";
-
 export default async function EventsPage() {
-  const [{ upcoming, past }, user] = await Promise.all([
+  const [{ upcoming, past }, user, links] = await Promise.all([
     getEvents(),
     getUser(),
+    getLinks(),
   ]);
   const newEvent = can(user, PERMISSIONS.createEvents) && (
     <Link className="button big" href="/create">
@@ -29,10 +26,10 @@ export default async function EventsPage() {
         <div>
           <p>Tell us what we should run next.</p>
           <div className="row">
-            <a className="button big" href={SUGGEST_URL}>
+            <a className="button big" href={links.suggest}>
               Suggest an event
             </a>
-            <a className="button big plain" href={CALENDAR_URL}>
+            <a className="button big plain" href={links.calendar}>
               Open the calendar
             </a>
           </div>
