@@ -8,9 +8,9 @@ import { type Result } from "@/ui/forms/useAction";
 import { toArtImage } from "@/ui/picture";
 import { db } from "./db";
 import { eventSchema } from "./eventForm";
-import { catchPhotoErrors, getFirstError, GONE, NOT_ALLOWED } from "./forms";
+import { catchUploadErrors, getFirstError, GONE, NOT_ALLOWED } from "./forms";
 import { PERMISSIONS } from "./permissions";
-import { deletePhoto, replacePicture } from "./photos";
+import { deleteUpload, replacePicture } from "./photos";
 import { getUser, getUserWho } from "./session";
 
 const idSchema = z.string().min(1);
@@ -27,7 +27,7 @@ export async function createEvent(form: FormData): Promise<Result> {
     return getFirstError(parsed.error);
   }
 
-  const result = await catchPhotoErrors(() =>
+  const result = await catchUploadErrors(() =>
     replacePicture(form, DEFAULT_IMAGE, (image) =>
       db.event.create({ data: { ...parsed.data, image } }),
     ),
@@ -62,7 +62,7 @@ export async function updateEvent(
     return GONE;
   }
 
-  const result = await catchPhotoErrors(() =>
+  const result = await catchUploadErrors(() =>
     replacePicture(form, event.image, (image) =>
       db.event.update({ where: { id }, data: { ...parsed.data, image } }),
     ),
@@ -89,7 +89,7 @@ export async function deleteEvent(rawId: string): Promise<Result> {
   }
 
   await db.event.delete({ where: { id } });
-  await deletePhoto(event.image);
+  await deleteUpload(event.image);
   revalidatePath("/", "layout");
   redirect("/");
 }

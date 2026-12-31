@@ -1,5 +1,6 @@
 import { type Metadata, type Viewport } from "next";
 import { type ReactNode } from "react";
+import { getLinks } from "@/server/siteLinks";
 import { getUser } from "@/server/session";
 import { Shell } from "@/ui/Shell";
 import { SITES } from "@/ui/sites";
@@ -21,10 +22,10 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const user = await getUser();
+  const [user, links] = await Promise.all([getUser(), getLinks()]);
 
   return (
-    <Shell site="events" isSignedIn={user !== null}>
+    <Shell site="events" links={links} isSignedIn={user !== null}>
       {children}
     </Shell>
   );
