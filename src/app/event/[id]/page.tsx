@@ -11,7 +11,7 @@ import { formatDate, isPast } from "@/ui/dates";
 import { EventPoster } from "@/ui/EventPoster";
 import { readPicture } from "@/ui/picture";
 import { PictureView } from "@/ui/PictureView";
-import { SIGN_IN_URL } from "@/ui/sites";
+import { SIGN_IN_PATH } from "@/ui/sites";
 
 const COUNT_OTHERS = 3;
 
@@ -79,7 +79,7 @@ export default async function EventPage({ params }: PageProps) {
           )}
           {!isOver && !user && (
             <div className="row">
-              <a className="button big" href={SIGN_IN_URL}>
+              <a className="button big" href={SIGN_IN_PATH}>
                 Sign in to say you&apos;re going
               </a>
               <b>{count} going</b>
