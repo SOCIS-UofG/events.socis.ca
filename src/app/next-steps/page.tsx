@@ -1,146 +1,63 @@
-"use client";
+import { type Metadata } from "next";
+import { db } from "@/server/db";
+import { getUser } from "@/server/session";
+import { Header } from "@/ui/Header";
+import { MemberCard } from "@/ui/MemberCard";
+import { SignInFirst } from "@/ui/notices";
+import { isPhoto } from "@/ui/picture";
+import { SERM_APPROVED } from "@/ui/roles";
 
-import { type User } from "next-auth";
-import { useState, useEffect } from "react";
-import Image from "next/image";
-import { Role } from "@/types/global/role";
-import { trpc } from "@/lib/trpc/client";
-import config from "@/lib/config/event.config";
-import Navbar from "@/components/ui/global/Navbar";
-import CustomCursor from "@/components/ui/global/CustomCursor";
-import MainWrapper from "@/components/ui/global/MainWrapper";
-import { type Status } from "@/types";
-import { Button, NextUIProvider, Spinner } from "@nextui-org/react";
-import Link from "next/link";
+export const metadata: Metadata = { title: "Next steps" };
 
-/**
- * Next steps page.
- *
- * @returns JSX.Element
- */
-export default function NextStepsPage(): JSX.Element {
-  return (
-    <NextUIProvider>
-      <Navbar />
-      <CustomCursor />
-      <Components />
-    </NextUIProvider>
-  );
-}
+const QUESTIONNAIRE_URL =
+  "https://docs.google.com/document/d/1zb9WZz7pkL1VQTCu8zDnfy_aiTfIhHf-O8C7oViRAwk/edit?usp=sharing";
+const STEPS_URL =
+  "https://docs.google.com/document/d/1khMBhGCGauBC-xTITrf6jLMCGWaHFQsn4T-1nGtOoBY/edit?usp=sharing";
 
-/**
- * The main components for the next steps page.
- *
- * @returns JSX.Element
- */
-function Components(): JSX.Element {
-  const [users, setUsers] = useState<User[]>([]);
-  const [status, setStatus] = useState<Status>("idle");
+export default async function NextStepsPage() {
+  const user = await getUser();
 
-  const { mutateAsync: getAllUsersSecure } =
-    trpc.getAllUsersSecure.useMutation();
-
-  /**
-   * We need to access the team members from the database.
-   */
-  useEffect(() => {
-    if (status !== "idle") {
-      return;
-    }
-
-    /**
-     * Set the status to loading.
-     */
-    setStatus("loading");
-
-    /**
-     * Fetch the users from the database.
-     */
-    getAllUsersSecure()
-      .then((res) => {
-        setUsers(res.users);
-        setStatus("success");
-      })
-      .catch(() => {
-        setStatus("error");
-      });
-  }, []);
-
-  /**
-   * If the fetch is still in progress, display a loading spinner.
-   */
-  if (status === "loading") {
-    return (
-      <MainWrapper className="relative z-40 flex min-h-screen w-screen flex-col items-center justify-center p-12">
-        <Spinner size="lg" color="primary" />
-      </MainWrapper>
-    );
+  if (!user) {
+    return <SignInFirst site="events" />;
   }
 
-  /**
-   * Return the main components.
-   */
+  const approved = await db.user.findMany({
+    where: { roles: { has: SERM_APPROVED } },
+    select: { id: true, name: true, email: true, image: true },
+    orderBy: { name: "asc" },
+  });
+
   return (
-    <MainWrapper className="z-40 flex min-h-screen w-screen flex-col items-center justify-start gap-7 p-12 pt-40">
-      <div className="flex flex-col items-center justify-center gap-4">
-        <h1 className="text-center text-3xl font-bold text-white lg:text-5xl">
-          SE&RM Approved Members
-        </h1>
-        <p className="mx-auto  max-w-2xl text-center text-white">
-          The following members have been approved to submit SE&RM events. You
-          can also download the event planning questionnaire and the event
-          planning steps.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <Button
-          className="btn"
-          as={Link}
-          color="primary"
-          href={config.event.planningQuestionaireUrl}
-        >
-          Download the Event Planning Questionnaire
-        </Button>
-        <Button
-          className="btn"
-          as={Link}
-          color="default"
-          href={config.event.eventPlanningUrl}
-        >
-          Event Planning Steps
-        </Button>
-      </div>
-
-      <div className="flex w-full flex-wrap items-center justify-center gap-10">
-        {users.map((user) => {
-          if (!user.roles.includes(Role.SERM_APPROVED)) {
-            return <></>;
-          }
-
-          return (
-            <div className="flex h-72 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-neutral-700/50 bg-secondary p-4 sm:max-w-56">
-              <Image
-                src={user.image}
-                alt={`Image of ${user.name}`}
-                className="h-28 w-28 rounded-full"
-                width={500}
-                height={500}
+    <>
+      <Header
+        word="POSTED"
+        tools={
+          <>
+            <a className="button big" href={QUESTIONNAIRE_URL}>
+              Planning questionnaire
+            </a>
+            <a className="button big plain" href={STEPS_URL}>
+              Planning steps
+            </a>
+          </>
+        }
+      >
+        {"Your event's up. Now get it approved."}
+      </Header>
+      <section className="band raised">
+        <h2 className="title">Who can submit it</h2>
+        <div className="grid four">
+          {approved.map(({ id, name, email, image }) => (
+            <a key={id} href={`mailto:${email}`} title={`Email ${name}`}>
+              <MemberCard
+                name={name}
+                note={SERM_APPROVED}
+                photo={isPhoto(image) ? image : undefined}
               />
-
-              <div className="flex flex-col items-center justify-center text-center">
-                <h1 className="text-xl font-semibold text-white">
-                  {user.name}
-                </h1>
-                <p className="text-sm font-thin text-white">{user.email}</p>
-                <p className="mt-4 w-fit rounded-md border border-primary bg-emerald-950/50 px-2 py-1 text-xs font-thin text-white">
-                  SE&RM Approved
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </MainWrapper>
+            </a>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
